@@ -1,0 +1,7 @@
+{
+  "name": "vpr-cache-lock-repro",
+  "private": true,
+  "scripts": {
+    "clean-cache": "node clean-cache.cjs"
+  }
+}
