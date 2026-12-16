@@ -4,6 +4,23 @@ On Windows, run a package script that deletes the Vite Task cache through `vp ru
 
 Issue: [voidzero-dev/vite-plus#3681](https://github.com/voidzero-dev/vite-plus/issues/3681)
 
+## Summary
+
+| Item        | Value                                                                    |
+| ----------- | ------------------------------------------------------------------------ |
+| Environment | Windows 11 ARM64 (UTM guest), Vite+ 1.9.0 (global CLI), Node.js 26.15.0  |
+| Project     | `package.json` with one script: `"clean-cache": "node clean-cache.cjs"`  |
+| Script      | `clean-cache.cjs` deletes `node_modules/.vite/task-cache` with `rmSync`  |
+
+| Command                         | Result of `rmSync`                                                     | Exit code |
+| ------------------------------- | ---------------------------------------------------------------------- | --------- |
+| `vp run --no-cache clean-cache` | `EPERM, Permission denied: '...\node_modules\.vite\task-cache'`       | 1         |
+| `vp node --run clean-cache`     | ok                                                                     | 0         |
+
+- `vp run` prints `⊘ cache disabled`, but it creates the cache directory and holds `cache.db` open while the script runs.
+- The same script deletes the directory when `vp node --run` starts it. Thus the `vp run` process is the only holder of the lock.
+- On Linux and macOS, the script can delete open files, so the failure occurs only on Windows.
+
 ## Run the reproduction
 
 You need Windows and a global Vite+ installation. This reproduction was tested on Windows 11 ARM64 with Vite+ 1.9.0 and Node.js 26.15.0.
