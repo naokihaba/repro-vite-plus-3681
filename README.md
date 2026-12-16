@@ -49,64 +49,10 @@ The cause is in [voidzero-dev/vite-task](https://github.com/voidzero-dev/vite-ta
 
 ## Run in a Windows virtual machine from macOS
 
-`vm/winvm.sh` drives a Windows guest in [UTM](https://mac.getutm.app/). It does not create the virtual machine.
-
-### Before you start
-
-1. Install UTM. Make sure that `utmctl` is on `PATH`.
-2. Create a Windows 11 virtual machine in UTM. Set its network mode to "Shared Network".
-3. Create a Windows user that is a member of Administrators.
-4. Make sure that the host has an SSH key pair. The default public key is `~/.ssh/id_ed25519.pub`.
-
-### Set up the guest one time
+Use [naokihaba/winvm](https://github.com/naokihaba/winvm) to run this reproduction in a Windows guest in UTM. Set up the guest as its README shows, then run this command in the winvm directory:
 
 ```sh
-export WINVM_NAME="<name from utmctl list>"
-export WINVM_USER="<Windows user name>"
-
-vm/winvm.sh up
-vm/winvm.sh bootstrap
+./winvm.sh run path/to/repro-vite-plus-3681
 ```
 
-`bootstrap` prints one line. Sign in to Windows, open PowerShell with "Run as administrator", and type that line. The guest then downloads `vm/guest-bootstrap.ps1` from the host and runs it. The script does these steps:
-
-1. It installs and starts OpenSSH Server, and opens TCP port 22 in the firewall.
-2. It adds the public key of the host to the authorized keys.
-3. It installs the Visual C++ runtime if `vcruntime140.dll` is missing. Without this file, `vp.exe` 1.9.0 exits with `0xC0000135` and prints nothing.
-4. It installs Vite+ if `vp` is not on `PATH`.
-
-`bootstrap` stops when SSH works. You can run the script again: it skips the steps that are complete.
-
-The host serves the script only on the address of the UTM shared network, so other machines on the LAN cannot get it. The served copy is in a temporary directory under `/tmp`, and `bootstrap` deletes it on exit.
-
-You must type the line by hand, because copy and paste between the host and the guest needs the SPICE guest tools. `utmctl exec` and `utmctl ip-address` need the QEMU guest agent. This tool needs neither.
-
-### Run the reproduction in the guest
-
-```sh
-vm/winvm.sh run
-```
-
-This command copies `package.json`, `clean-cache.cjs`, and `reproduce.ps1` to `repro-vite-plus-3681` in the home directory of the Windows user, and runs `reproduce.ps1`. Its exit code is the exit code of `reproduce.ps1`.
-
-### Other commands
-
-```sh
-vm/winvm.sh ip            # Print the IP address of the guest.
-vm/winvm.sh ssh           # Open a shell in the guest.
-vm/winvm.sh ssh whoami    # Run one command in the guest.
-vm/winvm.sh down          # Stop the virtual machine.
-```
-
-### Settings
-
-| Variable           | Use                                                              | Default                             |
-| ------------------ | ---------------------------------------------------------------- | ----------------------------------- |
-| `WINVM_NAME`       | Name of the UTM virtual machine (`up`, `down`)                   | none                                |
-| `WINVM_USER`       | Windows user name (`bootstrap`, `ssh`, `run`)                    | none                                |
-| `WINVM_HOST`       | IP address of the guest                                          | found on the UTM shared network     |
-| `WINVM_KEY`        | SSH public key file                                              | `~/.ssh/id_ed25519.pub`             |
-| `WINVM_VP_VERSION` | Vite+ version that `bootstrap` installs: a version, `latest`, or `skip` | `latest`                     |
-| `WINVM_PORT`       | Port of the temporary HTTP server                                | `8000`                              |
-
-To find the guest, the tool reads the ARP table of the UTM bridge interface and selects the first address with an open port 22. If more than one guest is in operation, set `WINVM_HOST`.
+The exit code is the exit code of `reproduce.ps1`.
